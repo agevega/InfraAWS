@@ -1,9 +1,5 @@
-# USAGE INSTRUCTIONS:
-# 0. Credentials:
-#    'aws login --profile terraform'.
-# 1. Run 'terraform apply' first to create the bucket.
-# 2. Once created, UNCOMMENT the 'terraform' block below.
-# 3. Run 'terraform init -migrate-state' and type 'yes'.
+# En una cuenta nueva el bucket aún no existe: comenta este bloque antes del
+# primer apply y migra después el state a S3. Pasos en README.md (Despliegue).
 
 terraform {
   backend "s3" {
