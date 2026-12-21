@@ -30,7 +30,7 @@ Una única cuenta AWS con región principal `eu-south-2` (Madrid), organizada en
 | **[sandbox](./sandbox/README.md)**         | `sand`       | Laboratorio donde se desarrolla el código, padre común del resto | `10.250.0.0/16`                    |
 
 - **Nombre corto**: Se usa en los nombres de los recursos (`agevegacom-pro-vpc`).
-- **Direccionamiento**: Cada VPC tiene su propio `/16` sin solaparse, para poder conectarlas entre sí si algún día hiciera falta. Cuanto más cerca de 0, más crítico es el entorno. Entre un entorno y el siguiente quedan 9 bloques libres para crecer (de `10.11` a `10.19` tras `pro`).
+- **Direccionamiento**: Cada VPC tiene su propio `/16` sin solaparse, para poder conectarlas entre sí si algún día hiciera falta. Cuanto más cerca de 0, más crítico es el entorno. Entre un entorno y el siguiente quedan al menos 9 bloques libres para crecer (de `10.11` a `10.19` tras `pro`).
 
 ---
 
@@ -40,7 +40,7 @@ Una única cuenta AWS con región principal `eu-south-2` (Madrid), organizada en
 InfraAWS/
 ├── shared/                  # Recursos comunes a toda la cuenta
 │   ├── 00-setup/            # Backend del state y presupuestos
-│   └── 01-domain/           # Zona DNS y certificados ACM
+│   └── 01-domain/           # Dominio, zona DNS y certificado ACM
 ├── sandbox/                 # Laboratorio, padre común del resto de entornos
 │   └── 00-networking/       # VPC 3 capas, NAT Gateway y VPC Endpoints
 ├── development/             # Copia de sandbox
@@ -51,7 +51,7 @@ InfraAWS/
     └── 00-networking/
 ```
 
-Cada entorno organiza sus recursos en **grupos** numerados (`00-networking`) y cada grupo en **módulos** numerados (`00-vpc-core`). Cada módulo es una raíz de Terraform independiente, con su propio state. El `README.md` de cada entorno documenta sus módulos.
+Cada entorno organiza sus recursos en **grupos** numerados (`00-networking`) y cada grupo en **módulos** numerados (`00-vpc-core`). Cada módulo es una raíz de Terraform independiente, con su propio state y su propio `README.md`. El `README.md` de cada entorno recoge lo común a sus módulos y enlaza a ellos. Los grupos no tienen README.
 
 ---
 
@@ -59,22 +59,23 @@ Cada entorno organiza sus recursos en **grupos** numerados (`00-networking`) y c
 
 ### Ficheros de un módulo
 
-| Fichero               | Contenido                                                          |
-| :-------------------- | :----------------------------------------------------------------- |
-| `backend.tf`          | Dónde se guarda el state del módulo                                |
-| `versions.tf`         | Versiones de Terraform (`~> 1.16`) y del proveedor AWS (`~> 6.70`) |
-| `provider.tf`         | Proveedor AWS, con las etiquetas comunes en `default_tags`         |
-| `variables.tf`        | Variables de entrada                                               |
-| `locals.tf`           | Entorno, prefijo de nombres y etiquetas                            |
-| `data.tf`             | Lectura de outputs de otros módulos, si los necesita               |
-| `<función>.tf`        | Recursos, agrupados por función (`vpc.tf`, `nat.tf`…)              |
-| `outputs.tf`          | Valores que el módulo expone a otros                               |
-| `.terraform.lock.hcl` | Versiones exactas del proveedor. Se incluye en el commit           |
+| Fichero               | Contenido                                                             |
+| :-------------------- | :-------------------------------------------------------------------- |
+| `backend.tf`          | Dónde se guarda el state del módulo                                   |
+| `versions.tf`         | Versiones de Terraform (`~> 1.16`) y del proveedor AWS (`~> 6.70`)    |
+| `provider.tf`         | Proveedor AWS, con las etiquetas comunes en `default_tags`            |
+| `variables.tf`        | Variables de entrada                                                  |
+| `locals.tf`           | Entorno, prefijo de nombres, etiquetas y claves de los states que lee |
+| `data.tf`             | Lectura de outputs de otros módulos, si los necesita                  |
+| `<función>.tf`        | Recursos, agrupados por función (`vpc.tf`, `nat.tf`…)                 |
+| `outputs.tf`          | Valores que el módulo expone a otros                                  |
+| `.terraform.lock.hcl` | Versiones exactas del proveedor. Se incluye en el commit              |
+| `README.md`           | Recursos, variables, outputs, despliegue y costes del módulo          |
 
 ### Nombres y etiquetas
 
-- **Nombres**: `<project_name>-<nombre corto>-<recurso>`, por ejemplo `agevegacom-pro-vpc`.
-- **Etiquetas**: El proveedor aplica a todos los recursos `Project`, `Owner`, `ManagedBy` (`terraform`), `Environment` (entorno) y `Module` (ruta del módulo dentro del entorno, por ejemplo `00-networking/00-vpc-core`).
+- **Nombres**: `<project_name>-<nombre corto>-<recurso>`, por ejemplo `agevegacom-pro-vpc`. El bucket del state y los presupuestos son la excepción: usan `<project_name>-<recurso>`, como `agevegacom-terraform-state`.
+- **Etiquetas**: El proveedor aplica a todos los recursos que admiten etiquetas `Project`, `Owner`, `ManagedBy` (`terraform`), `Environment` (entorno) y `Module` (ruta del módulo dentro del entorno, por ejemplo `00-networking/00-vpc-core`).
 
 ### Variables comunes
 
@@ -93,7 +94,7 @@ Todos los módulos declaran estas variables:
 
 El estado de Terraform se almacena de forma remota en S3:
 
-- **Bucket**: `agevegacom-terraform-state` en `eu-south-2` (privado, versionado y solo HTTPS). Lo crea `shared/00-setup/00-tf-backend`.
+- **Bucket**: `agevegacom-terraform-state` en `eu-south-2` (privado, versionado y solo HTTPS). Lo crea [`shared/00-setup/00-tf-backend`](./shared/00-setup/00-tf-backend/README.md).
 - **Un state por módulo**: La `key` es la ruta del módulo seguida de `/terraform.tfstate`.
 - **Locking**: Lock nativo de S3 (`use_lockfile`), sin DynamoDB.
 - **Dependencias**: Un módulo lee los outputs de otro mediante `terraform_remote_state`.
@@ -113,7 +114,7 @@ terraform {
 ```
 
 > [!NOTE]
-> Los bloques `backend` no admiten variables. Para usar otra cuenta o proyecto, además de las variables comunes hay que cambiar `bucket`, `profile` y `region` en cada `backend.tf`.
+> Los bloques `backend` no admiten variables. Para usar otra cuenta o proyecto hay que cambiar `bucket`, `profile` y `region` en cada `backend.tf`, además de las variables comunes y las que dependen de la cuenta o la región: `notification_email` (`01-budgets`), `domain_name` (`00-dns-zone`) y `availability_zones` (`00-vpc-core`).
 
 ---
 
@@ -130,15 +131,15 @@ terraform {
 
 ### Orden de despliegue
 
-1. **`shared`**: Primero el backend del state (`00-setup/00-tf-backend`, con su creación inicial) y después el resto en orden numérico.
+1. **`shared`**: Primero el backend del state (`00-setup/00-tf-backend`), que en una cuenta nueva requiere una [creación inicial](./shared/00-setup/00-tf-backend/README.md#-despliegue), y después el resto en orden numérico.
 2. **Entornos**: Cada uno es independiente de los demás y solo depende de `shared`. Dentro de un entorno, grupos y módulos se despliegan en orden numérico, salvo los opcionales que indique su README.
 
 ### Flujo de trabajo
 
-Cada módulo se despliega desde su propio directorio:
+Cada módulo se despliega desde su propio directorio, por ejemplo:
 
 ```bash
-cd <entorno>/<NN-grupo>/<NN-módulo>
+cd sandbox/00-networking/00-vpc-core
 terraform init
 terraform plan
 terraform apply
