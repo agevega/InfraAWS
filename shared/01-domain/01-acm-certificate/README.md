@@ -7,9 +7,9 @@ Certificado TLS público de `agevega.com` y `*.agevega.com`, emitido por ACM par
 ## 🏛️ Arquitectura
 
 - **En `us-east-1`**: CloudFront solo admite certificados de esa región. Los recursos de ACM lo indican con su argumento `region`, y el proveedor sigue en `eu-south-2`.
-- **Comodín**: `*.agevega.com` cubre los subdominios de un nivel, como `www` o `dev`, pero no los de dos niveles, como `www.academy.agevega.com`. Esos necesitan su propio comodín (`*.academy.agevega.com`).
+- **Comodín**: `*.agevega.com` cubre los subdominios de un nivel, como `www` o `dev`, pero no los de dos niveles, como `www.academy.agevega.com`. Para cubrirlos hay que añadir al certificado el nombre exacto o su propio comodín (`*.academy.agevega.com`).
 - **Validación DNS como código**: Terraform crea en la zona los CNAME que pide ACM y espera a que el certificado quede emitido. Un dominio y su comodín comparten CNAME, así que se agrupan para que cada registro tenga un único recurso.
-- **Reemplazo sin corte**: `create_before_destroy` crea el certificado nuevo antes de borrar el anterior.
+- **Reemplazo**: `create_before_destroy` crea el certificado nuevo antes de borrar el anterior. Si el anterior sigue en uso, AWS no deja borrarlo y el `apply` falla al final: pasa los servicios que lo usan al certificado nuevo y repite el `apply`.
 
 ---
 
@@ -25,7 +25,7 @@ Certificado TLS público de `agevega.com` y `*.agevega.com`, emitido por ACM par
 
 ## 🔧 Variables y outputs
 
-Solo usa las variables comunes. El dominio y la zona los lee del state de `00-dns-zone`.
+Solo usa las [variables comunes](../../../README.md#variables-comunes). El dominio y la zona los lee del state de `00-dns-zone`.
 
 | Output                            | Valor                                                                 |
 | :-------------------------------- | :-------------------------------------------------------------------- |
@@ -38,7 +38,7 @@ Solo usa las variables comunes. El dominio y la zona los lee del state de `00-dn
 
 - **Requisito**: `00-dns-zone` desplegado.
 - **Espera**: El primer `apply` tarda unos minutos, hasta que ACM comprueba los registros DNS y emite el certificado.
-- **Renovación**: ACM solo renueva los certificados en uso, por ejemplo asociados a CloudFront. Mientras no lo esté, caduca al terminar su validez de 198 días. Para sustituirlo por uno nuevo:
+- **Renovación**: ACM solo renueva un certificado si está en uso, por ejemplo asociado a CloudFront, y su CNAME de validación sigue en la zona. Si caduca sin haberse usado, al terminar su validez de 198 días, sustitúyelo por uno nuevo:
 
   ```bash
   terraform apply -replace=aws_acm_certificate.this

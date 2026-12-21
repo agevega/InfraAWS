@@ -49,7 +49,7 @@ Cada entorno tiene libres los 9 bloques siguientes (por ejemplo, de `10.11` a `1
 
 ### Variables
 
-Además de las [variables comunes](../shared/README.md#variables-comunes):
+Además de las [variables comunes](../README.md#variables-comunes):
 
 | Variable             | Para qué sirve                                                  | Valor por defecto                                 |
 | -------------------- | --------------------------------------------------------------- | ------------------------------------------------- |

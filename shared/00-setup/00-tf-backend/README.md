@@ -27,7 +27,7 @@ Bucket S3 donde se guarda el **state** de todos los módulos del repositorio, in
 
 ## 🔧 Variables y outputs
 
-Solo usa las variables comunes.
+Solo usa las [variables comunes](../../../README.md#variables-comunes).
 
 | Output              | Valor             |
 | :------------------ | :---------------- |
@@ -38,7 +38,7 @@ Solo usa las variables comunes.
 
 ## 🚀 Despliegue
 
-El bucket tiene que existir antes de que ningún módulo, incluido este, guarde su state en él. Por eso, en una cuenta nueva se crea con state local y después se migra a S3. **Si el bucket ya existe, omite estos pasos** y sigue el [flujo de trabajo](../../../README.md#flujo-de-trabajo) habitual.
+El bucket tiene que existir antes de que ningún módulo, incluido este, guarde su state en él. Por eso, en una cuenta nueva se crea con state local y después se migra a S3. **Si el bucket ya existe y el state de este módulo ya está en S3, omite estos pasos** y sigue el [flujo de trabajo](../../../README.md#flujo-de-trabajo) habitual. Si el bucket existe pero el state sigue en local, continúa desde el paso 3.
 
 1. Comenta el bloque `terraform` de `backend.tf` para empezar con un state local.
 2. Crea el bucket:
@@ -54,7 +54,7 @@ El bucket tiene que existir antes de que ningún módulo, incluido este, guarde 
    terraform init -migrate-state
    ```
 
-4. Comprueba con `terraform state list` que aparecen los recursos. Solo entonces borra las copias locales:
+4. Comprueba con `terraform state list`, que ya lee el state desde S3, que aparecen los recursos. Solo entonces borra las copias locales:
 
    ```bash
    rm terraform.tfstate terraform.tfstate.backup

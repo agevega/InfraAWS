@@ -2,6 +2,24 @@
 
 Recursos comunes a toda la cuenta, que no pertenecen a ningún entorno: el backend del state, los presupuestos y el dominio.
 
+```mermaid
+flowchart LR
+    subgraph madrid["eu-south-2"]
+        S3[("🪣 00-tf-backend")]
+    end
+    subgraph global["Global"]
+        BUD["💰 01-budgets"]
+        DNS["🌍 00-dns-zone"]
+    end
+    subgraph virginia["us-east-1"]
+        ACM["🔐 01-acm-certificate"]
+    end
+    S3 -.->|backend| BUD
+    S3 -.->|backend| DNS
+    S3 -.->|backend| ACM
+    DNS -->|domain_name, zone_id| ACM
+```
+
 ---
 
 ## 🏛️ Arquitectura
