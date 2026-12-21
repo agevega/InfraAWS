@@ -48,7 +48,7 @@ El bucket tiene que existir antes de que ningún módulo, incluido este, guarde 
    terraform apply
    ```
 
-3. Descomenta el bloque y migra el state a S3. Responde `yes` cuando pida confirmar la copia:
+3. Espera unos 15 minutos, como recomienda AWS tras activar el versionado por primera vez. Después descomenta el bloque y migra el state a S3, respondiendo `yes` cuando pida confirmar la copia:
 
    ```bash
    terraform init -migrate-state

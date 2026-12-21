@@ -9,7 +9,7 @@ Zona DNS pública de `agevega.com` y configuración del dominio, registrado en R
 - **Zona autoritativa**: Route 53 resuelve todos los registros del dominio. Otros módulos crean sus registros en ella a partir de `zone_id`.
 - **Delegación como código**: Terraform mantiene los servidores DNS del dominio apuntando a los de la zona.
 - **Sin correo**: El dominio no envía ni recibe email, y lo declara con tres registros (MX nulo, SPF y DMARC) para que los receptores puedan rechazar el correo falsificado en su nombre.
-- **Protegido**: La zona lleva `prevent_destroy`, porque recrearla cambiaría sus servidores DNS y borraría los registros que otros módulos crean en ella. El dominio tiene activados la renovación automática, el bloqueo de transferencia y, por defecto, la privacidad de los contactos.
+- **Protegido**: La zona lleva `prevent_destroy`, porque recrearla cambiaría sus servidores DNS y la nueva zona no tendría los registros que otros módulos crean en ella. El dominio tiene activados la renovación automática, el bloqueo de transferencia y, por defecto, la privacidad de los contactos.
 - **Contactos fuera del código**: Los datos de contacto del dominio son personales y no se guardan en el repositorio. Se editan en la consola de Route 53, y Terraform no los modifica.
 
 ---
@@ -50,7 +50,7 @@ Zona DNS pública de `agevega.com` y configuración del dominio, registrado en R
   terraform import aws_route53_zone.this <HOSTED_ZONE_ID>
   ```
 
-  Si ya se ha creado una segunda zona, espera 48 horas antes de borrar la antigua. Es el TTL de la delegación: hasta entonces, algunas cachés de DNS aún pueden consultarla.
+  Si ya se ha creado una segunda zona, el mismo `apply` habrá apuntado el dominio a ella. Comprueba que tiene todos los registros necesarios y espera al menos 48 horas desde ese cambio antes de borrar la antigua: es el TTL de la delegación, y hasta entonces algunas cachés de DNS aún pueden consultarla.
 
 ---
 
