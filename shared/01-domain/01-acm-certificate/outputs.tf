@@ -1,9 +1,9 @@
 output "certificate_arn" {
-  description = "The ARN of the ACM Certificate"
-  value       = aws_acm_certificate.cert.arn
+  description = "ARN of the validated ACM certificate (us-east-1)"
+  value       = aws_acm_certificate_validation.this.certificate_arn
 }
 
-output "certificate_validation_options" {
-  description = "DNS records required for ACM validation"
-  value       = aws_acm_certificate.cert.domain_validation_options
+output "validation_route53_record_fqdns" {
+  description = "Fully qualified domain names of the DNS validation records"
+  value       = [for record in aws_route53_record.validation : record.fqdn]
 }
